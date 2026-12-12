@@ -1,0 +1,14 @@
+# Secrets
+.env
+
+# The assessment brief must not be committed (assessment rule)
+*.pdf
+
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local agent data (long-term memory file)
+.data/
