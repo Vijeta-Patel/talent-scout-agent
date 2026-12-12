@@ -23,6 +23,7 @@ class ScoutState(TypedDict, total=False):
     seniority: str
     work_mode: str
     currency: str                # e.g. "INR"; report all pay in this
+    remembered_prefs: dict[str, Any]  # preferences loaded from long-term memory
 
     # --- Step 2: clarification (human-in-the-loop) -----------------------
     is_clear: bool               # routing decision 1 reads this
@@ -34,6 +35,7 @@ class ScoutState(TypedDict, total=False):
     # --- Step 3: plan + fetch -----------------------------------------
     plan: dict[str, Any]         # SearchPlan as a dict
     plan_review: str             # what happened at the plan-approval pause
+    auto_approve_plan: bool      # skip the 2nd pause (non-interactive runs)
     postings: list[dict[str, Any]]  # deduplicated, normalised postings
     relevant_count: int          # postings whose title matches the role
     broaden_retries: int         # routing decision 2 reads this (max 2)
@@ -41,6 +43,7 @@ class ScoutState(TypedDict, total=False):
     errors: Annotated[list[str], operator.add]  # API/LLM errors, for run notes
 
     # --- Step 4: analysis (map-reduce with Send) ------------------------
+    analysis_postings: list[dict[str, Any]]  # the postings actually analysed
     batch_results: Annotated[list[dict[str, Any]], operator.add]
     market_facts: dict[str, Any] # computed numbers: demand, pay, skills
 
