@@ -112,10 +112,19 @@ def compensation(postings: list[dict[str, Any]], currency: str) -> dict[str, Any
         periods[period] += 1
         if value is not None:
             salaries.append(value)
+    # Drop implausible outliers (e.g. a mis-entered figure, or an hourly rate we
+    # couldn't detect): anything under 1/4 or over 4x the raw median.
+    outliers = 0
+    if len(salaries) >= 5:
+        mid = statistics.median(salaries)
+        kept = [s for s in salaries if mid / 4 <= s <= mid * 4]
+        outliers = len(salaries) - len(kept)
+        salaries = kept
     n = len(postings)
     out: dict[str, Any] = {
         "currency": currency,
         "period": "annual",
+        "outliers_excluded": outliers,
         "postings_with_disclosed_pay": len(salaries),
         "share_disclosing_pay": round(len(salaries) / n, 3) if n else 0.0,
         "pay_interpretation_counts": dict(periods),

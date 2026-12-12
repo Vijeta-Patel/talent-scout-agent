@@ -1,0 +1,137 @@
+"""End-to-end graph tests with the LLM and Adzuna faked (no network, no keys)."""
+
+from __future__ import annotations
+
+from talent_scout import llm
+from talent_scout.memory import get_prefs
+from talent_scout.schemas import BriefDraft, MarketBrief
+
+from .conftest import Runner
+from .fakes import FakeAdzuna, FakeToolModel
+
+
+def test_clear_request_goes_straight_through(fake_llm, fake_adzuna, runner):
+    assert runner.start("Data Analyst, Bangalore") is None  # no pause at all
+    v = runner.values
+    brief = MarketBrief.model_validate(v["brief"])  # output matches the schema
+    assert brief.run_notes.questions_and_answers == []
+    assert v.get("broaden_retries", 0) == 0
+    assert "Data Entry Operator" not in {p["title"] for p in v["analysis_postings"]}
+    assert "# Talent Market Brief" in v["brief_markdown"]
+
+
+def test_ambiguous_request_pauses_and_resumes(fake_llm, fake_adzuna, runner):
+    pause = runner.start("Engineer, Texas")
+    assert pause["type"] == "clarify"
+    assert 1 <= len(pause["questions"]) <= 3
+    assert runner.resume(["Software engineer", "Austin"]) is None
+    v = runner.values
+    assert v["role"] == "Software Engineer" and v["location"] == "Austin"
+    qa = v["brief"]["run_notes"]["questions_and_answers"]
+    assert [x["answer"] for x in qa] == ["Software engineer", "Austin"]
+
+
+def test_vague_answers_stop_after_max_rounds(fake_llm, fake_adzuna, runner):
+    assert runner.start("Engineer, Texas")["type"] == "clarify"
+    assert runner.resume(["maybe", "maybe"])["type"] == "clarify"  # still vague: asks again
+    assert runner.resume("maybe") is None                          # cap reached: proceeds
+    v = runner.values
+    assert v["clarify_rounds"] == 2
+    assert any("software engineer" in a.lower() for a in v["assumptions"])
+
+
+def test_plan_approval_pause_accepts_free_text_edit(fake_llm, fake_adzuna, runner):
+    pause = runner.start("Data Analyst, Bangalore", auto_approve=False)
+    assert pause["type"] == "approve_plan"
+    assert runner.resume("only the last two weeks please") is None
+    v = runner.values
+    assert v["plan"]["max_days_old"] == 14
+    assert "edited" in v["plan_review"]
+
+
+def test_plan_approval_plain_yes(fake_llm, fake_adzuna, runner):
+    runner.start("Data Analyst, Bangalore", auto_approve=False)
+    assert runner.resume("yes") is None
+    assert runner.values["plan_review"].startswith("Approved")
+
+
+def test_niche_role_broadens_twice_then_reports_shortfall(fake_llm, monkeypatch, runner):
+    from talent_scout import adzuna
+    few = FakeAdzuna(per_query=3)
+    monkeypatch.setattr(adzuna, "search", few.search)
+    assert runner.start("Underwater Basket Weaver, Pune") is None
+    v = runner.values
+    assert v["broaden_retries"] == 2
+    assert "Only" in v["search_shortfall"]
+    assert few.calls[-1]["where"] == ""             # retry 2 searched the whole country
+    assert all(i["confidence"] == "Low" for i in v["brief"]["insights"])
+
+
+def test_large_result_set_is_analysed_in_parallel_batches(fake_llm, monkeypatch, runner):
+    from talent_scout import adzuna
+    big = FakeAdzuna(per_query=200)
+    monkeypatch.setattr(adzuna, "search", big.search)
+    runner.start("Data Analyst, Bangalore")
+    v = runner.values
+    n = len(v["analysis_postings"])
+    assert n > 200
+    assert len(v["batch_results"]) >= 4                      # one Send per batch
+    assert sorted(b["batch_index"] for b in v["batch_results"]) == list(range(len(v["batch_results"])))
+    assert v["brief"]["run_notes"]["postings_analysed"] == n
+
+
+def test_api_errors_do_not_crash(fake_llm, monkeypatch, runner):
+    from talent_scout import adzuna
+    broken = FakeAdzuna(error="Adzuna 'x' page 1: HTTP 429")
+    monkeypatch.setattr(adzuna, "search", broken.search)
+    assert runner.start("Data Analyst, Bangalore") is None
+    v = runner.values
+    assert v["brief"]["run_notes"]["postings_analysed"] == 0
+    assert any("429" in e for e in v["brief"]["run_notes"]["errors"])
+    assert v["brief"]["recommendations"]["salary_band"]["low"] is None
+
+
+def test_model_making_no_tool_calls_falls_back_to_direct_search(fake_llm, fake_adzuna, monkeypatch, runner):
+    monkeypatch.setattr(llm, "tool_model", lambda tools: FakeToolModel(no_calls=True))
+    runner.start("Data Analyst, Bangalore")
+    assert len(fake_adzuna.calls) >= 2
+    assert runner.values["relevant_count"] > 0
+
+
+def test_brief_llm_failure_uses_fallback(fake_llm, fake_adzuna, runner):
+    fake_llm.fail_on = {BriefDraft}
+    runner.start("Data Analyst, Bangalore")
+    notes = runner.values["brief"]["run_notes"]
+    assert any("brief LLM failed" in e for e in notes["errors"])
+
+
+def test_confidence_and_counts_are_enforced_in_code(fake_llm, fake_adzuna, runner):
+    runner.start("Data Analyst, Bangalore")
+    b = runner.values["brief"]
+    n = b["run_notes"]["postings_analysed"]
+    for ins in b["insights"]:
+        assert ins["supporting_postings"] <= n             # "Overclaimed" was capped
+        expected = "High" if ins["supporting_postings"] >= 30 else "Medium" if ins["supporting_postings"] >= 10 else "Low"
+        assert ins["confidence"] == expected
+    comp = b["market_facts"]["compensation"]
+    band = b["recommendations"]["salary_band"]
+    assert (band["low"], band["high"]) == (comp["p25"], comp["p75"])
+
+
+def test_skill_variants_merge_and_count_once_per_posting(fake_llm, fake_adzuna, runner):
+    runner.start("Data Analyst, Bangalore")
+    skills = {s["skill"]: s["postings"] for s in runner.values["market_facts"]["skills"]["top_skills"]}
+    n = len(runner.values["analysis_postings"])
+    assert "Postgres" not in skills and "PostgreSQL" in skills
+    assert skills["SQL"] == n                          # every posting, counted once each
+    assert skills["PostgreSQL"] <= n                   # 'Postgres' + 'PostgreSQL' in one posting = 1
+
+
+def test_preferences_are_remembered_across_runs(fake_llm, fake_adzuna):
+    r1 = Runner()
+    r1.start("Data Analyst, Bangalore", user_id="csm-1")
+    prefs = get_prefs(r1.store, "csm-1")
+    assert prefs["currency"] == "INR" and prefs["country_code"] == "in"
+    r2 = Runner(store=r1.store)                         # new thread, same store
+    r2.start("Data Analyst, Bangalore", user_id="csm-1")
+    assert r2.values["remembered_prefs"]["currency"] == "INR"
