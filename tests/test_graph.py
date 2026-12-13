@@ -152,3 +152,29 @@ def test_budget_skips_become_one_run_note(fake_llm, fake_adzuna, runner, monkeyp
     errors = runner.values["errors"]
     budget = [e for e in errors if "budget" in e]
     assert len(budget) >= 1 and all("not fully searched" in e for e in budget)
+
+
+def test_thin_search_still_broadens_within_call_budget(fake_llm, runner, monkeypatch):
+    """A niche role: every page returns few postings. The first fetch must not
+    spend the whole budget, so both broaden retries still get a call."""
+    import dataclasses
+
+    import httpx
+
+    from talent_scout import adzuna
+
+    monkeypatch.setattr(adzuna, "SETTINGS", dataclasses.replace(
+        adzuna.SETTINGS, adzuna_app_id="a", adzuna_app_key="b", adzuna_max_calls_per_run=4))
+    counter = {"n": 0}
+
+    def thin_page(url, params, timeout):
+        counter["n"] += 1
+        return httpx.Response(200, json={"results": [
+            {"id": f"{counter['n']}-{i}", "title": "Data Analyst", "company": {"display_name": f"C{i}"}}
+            for i in range(3)]})
+
+    monkeypatch.setattr(adzuna.httpx, "get", thin_page)
+    runner.start("Data Analyst, Bangalore")
+    v = runner.values
+    assert v["broaden_retries"] == 2
+    assert counter["n"] <= 4

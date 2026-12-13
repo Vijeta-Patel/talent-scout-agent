@@ -64,7 +64,7 @@ Fill in `.env`:
 
 **Protecting a free Adzuna quota.** Free keys allow only a small number of calls, so the client has two guards:
 
-- `ADZUNA_MAX_CALLS_PER_RUN` (default 4) caps real HTTP calls per run, retries included. Each call is one page of 50 postings. When it is used up, the search stops, the brief notes it, and the agent skips broadening.
+- `ADZUNA_MAX_CALLS_PER_RUN` (default 4) caps real HTTP calls per run, retries included. Each call is one page of 50 postings. One call is held in reserve for each broaden retry still possible, so a thin first search can't block the "enough postings?" retry loop. When the budget is used up, the search stops and the brief notes it. With the default of 4, a run fetches at most 200 postings; raise it to show the >200 batching path on live data (the offline tests cover it with 340).
 - `ADZUNA_CACHE_HOURS` (default 72) serves an identical search from `.data/adzuna_cache/` without a call, so rehearsing the same role and location is free.
 
 **Two ways to reach Claude** (`LLM_BACKEND` in `.env`):

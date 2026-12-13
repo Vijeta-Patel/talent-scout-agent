@@ -50,7 +50,7 @@ BRIEF = """You write a talent market brief for a customer success manager to han
 Use ONLY the numbers in the MARKET FACTS. Every number you write must appear there or be a \
 direct calculation from it. Never invent salaries, counts or employers.
 
-- summary: 2-3 sentences on the market for this role and location.
+- summary: 2 or 3 sentences, never more, on the market for this role and location.
 - insights: 4-7 specific findings covering demand, pay and skills. For each, set \
 supporting_postings to the number of postings the finding rests on (e.g. pay insights rest on \
 postings_with_disclosed_pay; a skill share rests on relevant_postings). Set confidence with \
@@ -59,5 +59,5 @@ these rules: High >= 30 postings and consistent, Medium 10-29 or mixed, Low < 10
 - lead_skills: 3-6 skills from the skills list to lead the job description with.
 - hiring_outlook: Favourable (plenty of talent vs demand, standard pay competitive), \
 Competitive (many employers chasing the same profile), or Hard to fill (scarce talent or high \
-demand). One line of reason citing the facts.
+demand). The reason is a single sentence citing the facts.
 If evidence is thin (few postings, search shortfall), say so plainly and keep confidence Low."""

@@ -224,6 +224,11 @@ def fetch(state: ScoutState) -> dict[str, Any]:
     collected: list[dict[str, Any]] = []
     errors: list[str] = []
     calls_made = 0
+    # Keep one Adzuna call in reserve for each broaden retry still possible, so a
+    # thin first search can't spend the whole budget and block decision 2.
+    retries_left = SETTINGS.max_broaden_retries - state.get("broaden_retries", 0)
+    allowance = max(1, adzuna.budget_left() - retries_left)
+    start_calls = adzuna.calls_used()
 
     msgs: list = [
         SystemMessage(prompts.FETCH),
@@ -231,7 +236,7 @@ def fetch(state: ScoutState) -> dict[str, Any]:
             f"Search plan:\n{json.dumps(p, indent=2)}\n"
             f"Postings already collected in earlier attempts: {len(state.get('postings', []))}.\n"
             f"Stop once you have about {p['target_postings']} postings in total.\n"
-            f"Adzuna call budget left for this run: {adzuna.budget_left()} pages "
+            f"Adzuna calls you may use in this step: {allowance} pages "
             f"(each page = one call = up to 50 postings). Spread it across the title variants, "
             f"most important first; prefer pages=1 per variant unless pages are left over."
         ),
@@ -246,10 +251,14 @@ def fetch(state: ScoutState) -> dict[str, Any]:
                 break
             for call in ai.tool_calls:
                 calls_made += 1
+                remaining = allowance - (adzuna.calls_used() - start_calls)
                 if len(collected) >= SETTINGS.max_postings:
                     result = {"postings": [], "error": "posting cap reached; skipped"}
+                elif remaining <= 0:
+                    result = {"postings": [], "error": "call budget for this step used up"}
                 else:
-                    result = search_jobs.invoke(call["args"])
+                    args = {**call["args"], "pages": min(int(call["args"].get("pages", 1) or 1), remaining)}
+                    result = search_jobs.invoke(args)
                 collected.extend(result["postings"])
                 if "call budget" in (result["error"] or ""):
                     budget_skipped.append(call["args"].get("what", "?"))
@@ -264,7 +273,8 @@ def fetch(state: ScoutState) -> dict[str, Any]:
 
     if budget_skipped:
         errors.append(
-            f"Adzuna call budget for this run ({SETTINGS.adzuna_max_calls_per_run} calls) ran out; "
+            f"Adzuna call budget ({SETTINGS.adzuna_max_calls_per_run} calls per run, some kept in "
+            f"reserve for broadening) ran out in this step; "
             f"not fully searched: {', '.join(dict.fromkeys(budget_skipped))}"
         )
 

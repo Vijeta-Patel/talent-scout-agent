@@ -114,7 +114,7 @@ class Recommendations(BaseModel):
 
 class HiringOutlook(BaseModel):
     rating: Outlook
-    reason: str = Field(description="One line, citing the evidence.")
+    reason: str = Field(description="One sentence, citing the evidence.")
 
 
 class RunNotes(BaseModel):
@@ -131,7 +131,7 @@ class RunNotes(BaseModel):
 class BriefDraft(BaseModel):
     """What the LLM writes. Run notes and the salary band are filled in by code."""
 
-    summary: str = Field(description="2-3 sentences on the market for this role and location.")
+    summary: str = Field(description="2 or 3 sentences (never more) on the market for this role and location.")
     insights: list[Insight] = Field(description="4-7 insights, each tied to a posting count.")
     suggested_job_title: str
     lead_skills: list[str]
