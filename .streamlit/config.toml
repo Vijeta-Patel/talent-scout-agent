@@ -1,0 +1,21 @@
+# Look and feel, matching the research-chat-agent design: warm off-white paper,
+# near-black ink, one blue accent, black sidebar; DM Sans / DM Mono / Fredoka.
+[theme]
+base = "light"
+primaryColor = "#0077cc"
+backgroundColor = "#f4f2ee"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#1c1c1c"
+borderColor = "#e3e3e3"
+baseRadius = "10px"
+font = "DM Sans:https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap, sans-serif"
+headingFont = "Fredoka:https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap, sans-serif"
+headingFontWeights = 500
+codeFont = "DM Mono:https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap, monospace"
+showSidebarBorder = false
+
+[theme.sidebar]
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#1a1a1a"
+textColor = "#ffffff"
+borderColor = "#262626"

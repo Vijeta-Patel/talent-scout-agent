@@ -17,7 +17,7 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.store.base import BaseStore
 from langgraph.types import Send, interrupt
 
-from . import adzuna, analysis, llm, prompts
+from . import adzuna, analysis, citations, llm, prompts
 from .config import COUNTRY_CURRENCY, SETTINGS
 from .memory import get_prefs, update_prefs
 from .render import render_markdown
@@ -538,6 +538,13 @@ def write_brief(state: ScoutState, store: BaseStore) -> dict[str, Any]:
                  last_role=state.get("role"), last_location=state.get("location"))
 
     brief_dict = brief.model_dump()
+    # Tie each claim to the postings behind it. Done in code, after the model wrote
+    # the prose, so every source is a real analysed posting with a working link.
+    skills_by_posting: dict[str, list[str]] = {}
+    for b in state.get("batch_results", []):
+        skills_by_posting.update(b.get("skills", {}))
+    brief_dict["citations"], brief_dict["sources"] = citations.build(
+        brief_dict, state.get("analysis_postings", []), skills_by_posting)
     return {"brief": brief_dict, "brief_markdown": render_markdown(brief_dict), "errors": errors}
 
 

@@ -153,3 +153,7 @@ class MarketBrief(BaseModel):
     hiring_outlook: HiringOutlook
     market_facts: dict = Field(description="The computed numbers every insight is based on.")
     run_notes: RunNotes
+    citations: dict = Field(default_factory=dict,
+                            description="Source numbers behind each claim, chosen in code (see citations.py).")
+    sources: list[dict] = Field(default_factory=list,
+                                description="The cited job postings, numbered, each with its link.")

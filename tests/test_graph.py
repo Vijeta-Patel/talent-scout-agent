@@ -189,3 +189,43 @@ def test_clarify_pause_offers_clickable_options_and_search_log_is_kept(fake_llm,
     log = runner.values["search_log"]
     assert log and all({"args", "returned", "error", "decided_by"} <= set(e) for e in log)
     assert log[0]["decided_by"] == "model" and log[0]["args"]["what"]
+
+
+def test_every_cited_source_is_an_analysed_posting_with_a_link(fake_llm, fake_adzuna, runner):
+    runner.start("Data Analyst, Bangalore")
+    v = runner.values
+    b = v["brief"]
+    analysed = {p["id"]: p for p in v["analysis_postings"]}
+    assert b["sources"], "the brief should cite postings"
+    assert [s["n"] for s in b["sources"]] == list(range(1, len(b["sources"]) + 1))
+    for s in b["sources"]:
+        assert s["id"] in analysed                     # never a posting we did not analyse
+        assert s["url"] == analysed[s["id"]]["url"] and s["url"].startswith("https://")
+    # every number used anywhere in the brief points at a listed source
+    def nums(x):
+        if isinstance(x, int):
+            yield x
+        elif isinstance(x, dict):
+            for y in x.values(): yield from nums(y)
+        elif isinstance(x, list):
+            for y in x: yield from nums(y)
+    used = set(nums(b["citations"]))
+    assert used and used <= {s["n"] for s in b["sources"]}
+    assert b["citations"]["salary_band"], "the salary band cites postings that disclose pay"
+
+
+def test_markdown_and_csv_carry_the_citations(fake_llm, fake_adzuna, runner):
+    import csv, io
+    from talent_scout import citations
+    runner.start("Data Analyst, Bangalore")
+    v = runner.values
+    b, md = v["brief"], v["brief_markdown"]
+    assert "## Sources" in md
+    for s in b["sources"]:
+        assert s["url"] in md and f'id="source-{s["n"]}"' in md
+    assert "](#source-" in md                          # claims link to their sources
+    rows = list(csv.DictReader(io.StringIO(citations.sources_csv(v["analysis_postings"], b["sources"], "INR"))))
+    assert len(rows) == len(v["analysis_postings"])     # every analysed posting, with its link
+    cited = [r for r in rows if r["cited_as"]]
+    assert [int(r["cited_as"]) for r in cited] == [s["n"] for s in b["sources"]]
+    assert all(r["url"].startswith("https://") for r in rows)

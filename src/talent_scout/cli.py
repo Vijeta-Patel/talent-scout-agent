@@ -25,7 +25,7 @@ from rich.console import Console
 from rich.markdown import Markdown
 from rich.prompt import Prompt
 
-from . import adzuna
+from . import adzuna, citations
 from .graph import build_graph
 from .memory import load_store, save_store
 
@@ -117,6 +117,9 @@ def save_outputs(values: dict[str, Any], out_dir: Path, request: str) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "brief.json").write_text(json.dumps(values["brief"], indent=2, ensure_ascii=False))
     (out_dir / "brief.md").write_text(values["brief_markdown"])
+    cur = (values.get("market_facts", {}).get("compensation") or {}).get("currency", "")
+    (out_dir / "sources.csv").write_text(citations.sources_csv(
+        values.get("analysis_postings", []), values["brief"].get("sources", []), cur))
     qa = values.get("qa_log", [])
     lines = [f"# Run transcript\n", f"**Request:** {request}\n", "## Clarifying questions asked\n"]
     lines += [f"- **Q:** {x['question']}\n  **A:** {x['answer']}" for x in qa] or ["- None: the request was clear, so the agent skipped the pause."]
@@ -131,7 +134,7 @@ def main() -> None:
     ap.add_argument("request", help='Hiring request, e.g. "Data Analyst, Bangalore"')
     ap.add_argument("--answer", action="append", default=[], help="Pre-supply a clarifying answer (repeatable)")
     ap.add_argument("--yes", action="store_true", help="Auto-approve the search plan (skip pause 2)")
-    ap.add_argument("--save", type=Path, help="Directory to save brief.json, brief.md, questions.md")
+    ap.add_argument("--save", type=Path, help="Directory to save brief.json, brief.md, sources.csv, questions.md")
     ap.add_argument("--user", default="default", help="User id for remembered preferences")
     args = ap.parse_args()
 

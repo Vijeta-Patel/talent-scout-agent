@@ -162,7 +162,7 @@ class FakeAdzuna:
                 "created": (now - timedelta(days=self.rng.randint(0, 40))).isoformat(),
                 "description": f"We need {what} with SQL skills.",
                 "salary_min": sal_min, "salary_max": sal_max, "salary_is_predicted": predicted,
-                "contract_time": "full_time", "country": country, "url": "",
+                "contract_time": "full_time", "country": country, "url": f"https://www.adzuna.example/ad/{i}",
             })
         # one duplicate repost
         if out:
