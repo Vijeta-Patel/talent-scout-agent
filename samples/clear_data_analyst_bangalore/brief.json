@@ -1,0 +1,272 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore, Karnataka",
+  "generated_at": "2026-12-13T09:14:29+00:00",
+  "summary": "Demand for Data Analysts in Bangalore is active and spread widely: 111 relevant postings in the last 30 days came from 88 different employers, and 33 were posted in the last 7 days. No single employer leads the market. The largest posts only 2.7% of roles. Pay evidence is very thin, because only 6 postings (5.4%) disclosed a salary, so the pay figures should be read as a rough guide only.",
+  "insights": [
+    {
+      "finding": "There were 111 relevant postings in the last 30 days, and 33 of them (about 30%) were posted in the last 7 days. The median posting age is 9.9 days, so demand is steady and current.",
+      "supporting_postings": 111,
+      "confidence": "High",
+      "confidence_reason": "111 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "Demand is very spread out. 88 distinct employers are hiring, and the largest (Eurofins GSC IT DC, Smiths Detection, Zimmer Biomet, Finastra Technology and Kroger Capability Center) have only 3 postings each, which is a 2.7% top-employer share. Candidates will have many alternatives to compare against.",
+      "supporting_postings": 111,
+      "confidence": "High",
+      "confidence_reason": "111 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "In the 6 postings that disclosed pay, the median is INR 12,75,000 a year. The middle range is INR 8,00,000 to 15,62,500, and the full range is INR 6,00,000 to 19,50,000.",
+      "supporting_postings": 6,
+      "confidence": "Low",
+      "confidence_reason": "6 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "Only 5.4% of postings (6 of 111) disclosed a salary. A client that posts a clear pay range would stand out from most of the market.",
+      "supporting_postings": 111,
+      "confidence": "High",
+      "confidence_reason": "111 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "Skills demand is spread across many areas. Requirements Gathering is the most common skill, but it appears in only 10 postings (9%). SQL and Business Intelligence each appear in 7 (6.3%), Data Validation in 6 (5.4%), and Data Modeling, Data Quality, Data Governance, Reporting and AI in 5 each (4.5%).",
+      "supporting_postings": 111,
+      "confidence": "High",
+      "confidence_reason": "111 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "The role sits between data analysis and business analysis. Python appears in 4 postings (3.6%) and Salesforce in 4 (3.6%), while requirements and governance skills appear more often than coding.",
+      "supporting_postings": 111,
+      "confidence": "High",
+      "confidence_reason": "111 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "'Data Analyst' is the most common title, with 14 postings, followed by 'Business Analyst' with 10. Senior variants appear in 9 postings: 'Senior Data Analyst' in 7 and 'Sr. Data Analyst' in 2.",
+      "supporting_postings": 33,
+      "confidence": "High",
+      "confidence_reason": "33 postings (High >= 30, Medium 10-29, Low < 10)"
+    }
+  ],
+  "recommendations": {
+    "job_title": "Data Analyst",
+    "salary_band": {
+      "currency": "INR",
+      "period": "annual",
+      "low": 800000.0,
+      "high": 1562500.0,
+      "basis": "Middle 50% of 6 postings that disclose pay"
+    },
+    "lead_skills": [
+      "SQL",
+      "Business Intelligence",
+      "Requirements Gathering",
+      "Data Validation",
+      "Data Modeling",
+      "Python"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "88 different employers posted 111 roles in 30 days (33 in the last week), so candidates have many options. Pay benchmarks rest on only 6 disclosed salaries."
+  },
+  "market_facts": {
+    "role": "Data Analyst",
+    "location": "Bangalore, Karnataka",
+    "search": {
+      "title_variants": [
+        "Data Analyst",
+        "Business Analyst",
+        "Business Intelligence Analyst",
+        "Data Analytics Analyst",
+        "Reporting Analyst"
+      ],
+      "searched_location": "Bangalore",
+      "max_days_old": 30,
+      "postings_fetched": 186
+    },
+    "demand": {
+      "relevant_postings": 111,
+      "posted_last_7_days": 33,
+      "posted_last_30_days": 111,
+      "median_age_days": 9.9,
+      "distinct_employers": 88,
+      "top_employers": [
+        {
+          "employer": "Eurofins GSC IT DC",
+          "postings": 3
+        },
+        {
+          "employer": "Smiths Detection",
+          "postings": 3
+        },
+        {
+          "employer": "Zimmer Biomet",
+          "postings": 3
+        },
+        {
+          "employer": "Finastra Technology",
+          "postings": 3
+        },
+        {
+          "employer": "Kroger Capability Center",
+          "postings": 3
+        },
+        {
+          "employer": "India’s first online school",
+          "postings": 2
+        },
+        {
+          "employer": "Target",
+          "postings": 2
+        },
+        {
+          "employer": "Cisco",
+          "postings": 2
+        }
+      ],
+      "top_employer_share": 0.027
+    },
+    "compensation": {
+      "currency": "INR",
+      "period": "annual",
+      "outliers_excluded": 0,
+      "postings_with_disclosed_pay": 6,
+      "share_disclosing_pay": 0.054,
+      "pay_interpretation_counts": {
+        "missing": 105,
+        "annual": 6
+      },
+      "note": "Adzuna's own salary estimates are excluded; hourly/monthly values converted to annual.",
+      "median": 1275000,
+      "p25": 800000,
+      "p75": 1562500,
+      "min": 600000,
+      "max": 1950000
+    },
+    "skills": {
+      "postings_with_skills_extracted": 70,
+      "top_skills": [
+        {
+          "skill": "Requirements Gathering",
+          "postings": 10,
+          "share": 0.09
+        },
+        {
+          "skill": "SQL",
+          "postings": 7,
+          "share": 0.063
+        },
+        {
+          "skill": "Business Intelligence",
+          "postings": 7,
+          "share": 0.063
+        },
+        {
+          "skill": "Data Validation",
+          "postings": 6,
+          "share": 0.054
+        },
+        {
+          "skill": "Data Modeling",
+          "postings": 5,
+          "share": 0.045
+        },
+        {
+          "skill": "Data Quality",
+          "postings": 5,
+          "share": 0.045
+        },
+        {
+          "skill": "Artificial Intelligence",
+          "postings": 5,
+          "share": 0.045
+        },
+        {
+          "skill": "Reporting",
+          "postings": 5,
+          "share": 0.045
+        },
+        {
+          "skill": "Data Governance",
+          "postings": 5,
+          "share": 0.045
+        },
+        {
+          "skill": "Python",
+          "postings": 4,
+          "share": 0.036
+        },
+        {
+          "skill": "Data Analysis",
+          "postings": 4,
+          "share": 0.036
+        },
+        {
+          "skill": "Salesforce",
+          "postings": 4,
+          "share": 0.036
+        },
+        {
+          "skill": "Data Cleaning",
+          "postings": 3,
+          "share": 0.027
+        },
+        {
+          "skill": "Regulatory Reporting",
+          "postings": 3,
+          "share": 0.027
+        },
+        {
+          "skill": "Data Science",
+          "postings": 3,
+          "share": 0.027
+        }
+      ]
+    },
+    "top_titles": [
+      {
+        "title": "Data Analyst",
+        "postings": 14
+      },
+      {
+        "title": "Business Analyst",
+        "postings": 10
+      },
+      {
+        "title": "Senior Data Analyst",
+        "postings": 7
+      },
+      {
+        "title": "Sr. Data Analyst",
+        "postings": 2
+      },
+      {
+        "title": "Data Management Analyst",
+        "postings": 2
+      },
+      {
+        "title": "Analyst, Data Management",
+        "postings": 2
+      }
+    ],
+    "search_shortfall": ""
+  },
+  "run_notes": {
+    "questions_and_answers": [],
+    "plan_review": "Auto-approved (non-interactive run).",
+    "postings_fetched": 186,
+    "postings_analysed": 111,
+    "broaden_retries": 0,
+    "search_shortfall": "",
+    "assumptions": [
+      "Bangalore read as Bengaluru (Bangalore Urban), Karnataka, India",
+      "No seniority or work mode given, so the search covers all levels and modes"
+    ],
+    "errors": [
+      "Adzuna 'Business Analyst' page 2: call budget for this run used up (ADZUNA_MAX_CALLS_PER_RUN=4)",
+      "Adzuna 'Business Intelligence Analyst' page 1: call budget for this run used up (ADZUNA_MAX_CALLS_PER_RUN=4)",
+      "Adzuna 'Data Analytics Analyst' page 1: call budget for this run used up (ADZUNA_MAX_CALLS_PER_RUN=4)",
+      "Adzuna 'Reporting Analyst' page 1: call budget for this run used up (ADZUNA_MAX_CALLS_PER_RUN=4)"
+    ]
+  }
+}

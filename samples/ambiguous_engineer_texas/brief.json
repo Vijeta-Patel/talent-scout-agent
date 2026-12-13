@@ -1,0 +1,279 @@
+{
+  "role": "Software Engineer",
+  "location": "Austin, Texas",
+  "generated_at": "2026-12-13T09:16:30+00:00",
+  "summary": "Demand for Software Engineers in Austin, Texas is strong and recent: 165 relevant postings from 94 different employers in the last 30 days, and 73 of them went up in the last 7 days. Pay is only disclosed in 34 postings (20.6%). Among those, the median is $166,250 a year and the middle half falls between $130,462 and $174,900. No single skill shows up in more than 10 postings, so job descriptions should lead with the platform and seniority rather than one technology.",
+  "insights": [
+    {
+      "finding": "Hiring is active and fresh. 73 of 165 relevant postings (about 44%) were posted in the last 7 days, and the median posting is 8.1 days old.",
+      "supporting_postings": 165,
+      "confidence": "High",
+      "confidence_reason": "165 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "Demand is spread out. 94 different employers are hiring, and the largest single employer listing (Elastic or Oracle, 12 postings each) is only 7.3% of postings. Oracle appears under two names, 'Oracle' (12) and 'Oracle Corporation' (9). Together that's 21 postings, about 12.7%, which makes Oracle the biggest competitor for this talent.",
+      "supporting_postings": 165,
+      "confidence": "High",
+      "confidence_reason": "165 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "Among postings that disclose pay, the median salary is $166,250 a year. The middle half falls between $130,462 (P25) and $174,900 (P75), and the full range runs from $90,000 to $520,000.",
+      "supporting_postings": 34,
+      "confidence": "High",
+      "confidence_reason": "34 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "Most employers don't publish pay. Only 34 of 165 postings (20.6%) disclose a salary, so a job description with a stated band at or near the $166,250 median would stand out.",
+      "supporting_postings": 165,
+      "confidence": "High",
+      "confidence_reason": "165 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "Skill demand is broad, with no dominant skill. The most-cited skills, Full-Stack Development and Software Testing, each appear in just 10 postings (6.1%). Next come C++ and Cloud Computing (8 each, 4.8%), then Linux, Java, Distributed Systems, AI and Software Architecture (7 each, 4.2%).",
+      "supporting_postings": 165,
+      "confidence": "High",
+      "confidence_reason": "165 postings (High >= 30, Medium 10-29, Low < 10)"
+    },
+    {
+      "finding": "Senior roles make up a large part of the title mix. 'Software Engineer' is the single most common title (12 postings). Senior-level titles add up to more: 'Senior Software Engineer' (11) plus 'Sr Software Engineer' (4) is 15, and Staff (8) and Principal (3) add another 11.",
+      "supporting_postings": 42,
+      "confidence": "High",
+      "confidence_reason": "42 postings (High >= 30, Medium 10-29, Low < 10)"
+    }
+  ],
+  "recommendations": {
+    "job_title": "Software Engineer",
+    "salary_band": {
+      "currency": "USD",
+      "period": "annual",
+      "low": 130462.0,
+      "high": 174900.0,
+      "basis": "Middle 50% of 34 postings that disclose pay"
+    },
+    "lead_skills": [
+      "Full-Stack Development",
+      "Software Testing",
+      "Cloud Computing",
+      "Distributed Systems",
+      "Java",
+      "C++"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "94 employers are hiring, including Oracle, Elastic and Amazon, and 73 of 165 postings are less than a week old. Disclosed pay has a median of $166,250, so offers need to be near that level to compete."
+  },
+  "market_facts": {
+    "role": "Software Engineer",
+    "location": "Austin, Texas",
+    "search": {
+      "title_variants": [
+        "Software Engineer",
+        "Software Developer",
+        "Full Stack Engineer",
+        "Backend Engineer",
+        "Software Development Engineer"
+      ],
+      "searched_location": "Austin, Texas",
+      "max_days_old": 30,
+      "postings_fetched": 181
+    },
+    "demand": {
+      "relevant_postings": 165,
+      "posted_last_7_days": 73,
+      "posted_last_30_days": 163,
+      "median_age_days": 8.1,
+      "distinct_employers": 94,
+      "top_employers": [
+        {
+          "employer": "Elastic",
+          "postings": 12
+        },
+        {
+          "employer": "Oracle",
+          "postings": 12
+        },
+        {
+          "employer": "Oracle Corporation",
+          "postings": 9
+        },
+        {
+          "employer": "Amazon",
+          "postings": 6
+        },
+        {
+          "employer": "Emerson",
+          "postings": 5
+        },
+        {
+          "employer": "IBM",
+          "postings": 4
+        },
+        {
+          "employer": "Charles Schwab",
+          "postings": 4
+        },
+        {
+          "employer": "webAI",
+          "postings": 4
+        }
+      ],
+      "top_employer_share": 0.073
+    },
+    "compensation": {
+      "currency": "USD",
+      "period": "annual",
+      "outliers_excluded": 0,
+      "postings_with_disclosed_pay": 34,
+      "share_disclosing_pay": 0.206,
+      "pay_interpretation_counts": {
+        "annual": 34,
+        "predicted": 131
+      },
+      "note": "Adzuna's own salary estimates are excluded; hourly/monthly values converted to annual.",
+      "median": 166250,
+      "p25": 130462,
+      "p75": 174900,
+      "min": 90000,
+      "max": 520000
+    },
+    "skills": {
+      "postings_with_skills_extracted": 125,
+      "top_skills": [
+        {
+          "skill": "Full-Stack Development",
+          "postings": 10,
+          "share": 0.061
+        },
+        {
+          "skill": "Software Testing",
+          "postings": 10,
+          "share": 0.061
+        },
+        {
+          "skill": "C++",
+          "postings": 8,
+          "share": 0.048
+        },
+        {
+          "skill": "Cloud Computing",
+          "postings": 8,
+          "share": 0.048
+        },
+        {
+          "skill": "Linux",
+          "postings": 7,
+          "share": 0.042
+        },
+        {
+          "skill": "Java",
+          "postings": 7,
+          "share": 0.042
+        },
+        {
+          "skill": "Distributed Systems",
+          "postings": 7,
+          "share": 0.042
+        },
+        {
+          "skill": "Edge Computing",
+          "postings": 7,
+          "share": 0.042
+        },
+        {
+          "skill": "Artificial Intelligence",
+          "postings": 7,
+          "share": 0.042
+        },
+        {
+          "skill": "Software Architecture",
+          "postings": 7,
+          "share": 0.042
+        },
+        {
+          "skill": "Debugging",
+          "postings": 7,
+          "share": 0.042
+        },
+        {
+          "skill": "Cloud-Native Development",
+          "postings": 6,
+          "share": 0.036
+        },
+        {
+          "skill": "Python",
+          "postings": 5,
+          "share": 0.03
+        },
+        {
+          "skill": "AI Agents",
+          "postings": 5,
+          "share": 0.03
+        },
+        {
+          "skill": "SaaS",
+          "postings": 5,
+          "share": 0.03
+        }
+      ]
+    },
+    "top_titles": [
+      {
+        "title": "Software Engineer",
+        "postings": 12
+      },
+      {
+        "title": "Senior Software Engineer",
+        "postings": 11
+      },
+      {
+        "title": "Staff Software Engineer",
+        "postings": 8
+      },
+      {
+        "title": "Sr Software Engineer",
+        "postings": 4
+      },
+      {
+        "title": "Software Developer 2",
+        "postings": 4
+      },
+      {
+        "title": "Principal Software Engineer",
+        "postings": 3
+      }
+    ],
+    "search_shortfall": ""
+  },
+  "run_notes": {
+    "questions_and_answers": [
+      {
+        "question": "Which kind of engineer: software, civil, mechanical, electrical, or another type?",
+        "answer": "Software engineer"
+      },
+      {
+        "question": "Where in Texas: all of Texas, or a specific city such as Houston, Dallas, Austin, or San Antonio?",
+        "answer": "Austin"
+      }
+    ],
+    "plan_review": "Auto-approved (non-interactive run).",
+    "postings_fetched": 181,
+    "postings_analysed": 165,
+    "broaden_retries": 0,
+    "search_shortfall": "",
+    "assumptions": [
+      "'Engineer' read as Software Engineer, based on the user's answer.",
+      "'Texas' narrowed to Austin, Texas, based on the user's answer.",
+      "country_code set to 'us' from the location. The saved preference ('in', from an earlier Bangalore search) doesn't apply here.",
+      "Currency left empty, so the country's currency (USD) is used. The saved INR preference came from an earlier India search and this request doesn't ask for INR.",
+      "No seniority or work mode was given, so all levels and work modes are included.",
+      "Pay is reported in USD (the postings' own currency); INR was requested but converting would add exchange-rate noise."
+    ],
+    "errors": [
+      "Adzuna 'Software Developer' page 2: call budget for this run used up (ADZUNA_MAX_CALLS_PER_RUN=4)",
+      "Adzuna 'Full Stack Engineer' page 1: call budget for this run used up (ADZUNA_MAX_CALLS_PER_RUN=4)",
+      "Adzuna 'Backend Engineer' page 1: call budget for this run used up (ADZUNA_MAX_CALLS_PER_RUN=4)",
+      "Adzuna 'Software Development Engineer' page 1: call budget for this run used up (ADZUNA_MAX_CALLS_PER_RUN=4)"
+    ]
+  }
+}
