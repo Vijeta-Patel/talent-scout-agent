@@ -17,7 +17,7 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.store.base import BaseStore
 from langgraph.types import Send, interrupt
 
-from . import analysis, llm, prompts
+from . import adzuna, analysis, llm, prompts
 from .config import COUNTRY_CURRENCY, SETTINGS
 from .memory import get_prefs, update_prefs
 from .render import render_markdown
@@ -95,7 +95,10 @@ def intake(state: ScoutState, store: BaseStore) -> dict[str, Any]:
     }
     if is_clear:
         notes = list(parsed.assumptions)
-        wanted = (parsed.currency or prefs.get("currency") or "").upper()
+        # A remembered currency only applies to searches in the same country:
+        # an INR preference from a Bangalore run must not leak into a Texas run.
+        remembered = prefs.get("currency") if prefs.get("country_code") == country else ""
+        wanted = (parsed.currency or remembered or "").upper()
         if wanted and wanted != local_currency:
             notes.append(
                 f"Pay is reported in {local_currency} (the postings' own currency); "
@@ -146,6 +149,7 @@ def clarify(state: ScoutState) -> dict[str, Any]:
 
 def plan(state: ScoutState) -> dict[str, Any]:
     """Draft the search plan: title variants, location, date range, target."""
+    adzuna.reset_call_budget()  # plan runs once per run, right before fetching
     msg = (
         f"Role: {state['role']}\nLocation: {state.get('location') or '(whole country)'}\n"
         f"Country code: {state['country_code']}\nSeniority: {state.get('seniority') or 'any'}\n"
@@ -226,9 +230,13 @@ def fetch(state: ScoutState) -> dict[str, Any]:
         HumanMessage(
             f"Search plan:\n{json.dumps(p, indent=2)}\n"
             f"Postings already collected in earlier attempts: {len(state.get('postings', []))}.\n"
-            f"Stop once you have about {p['target_postings']} postings in total."
+            f"Stop once you have about {p['target_postings']} postings in total.\n"
+            f"Adzuna call budget left for this run: {adzuna.budget_left()} pages "
+            f"(each page = one call = up to 50 postings). Spread it across the title variants, "
+            f"most important first; prefer pages=1 per variant unless pages are left over."
         ),
     ]
+    budget_skipped: list[str] = []
     try:
         model = llm.tool_model([search_jobs])
         for _ in range(SETTINGS.max_tool_rounds):
@@ -243,7 +251,9 @@ def fetch(state: ScoutState) -> dict[str, Any]:
                 else:
                     result = search_jobs.invoke(call["args"])
                 collected.extend(result["postings"])
-                if result["error"]:
+                if "call budget" in (result["error"] or ""):
+                    budget_skipped.append(call["args"].get("what", "?"))
+                elif result["error"]:
                     errors.append(result["error"])
                 msgs.append(ToolMessage(content=_summarise_tool_result(call["args"], result),
                                         tool_call_id=call["id"]))
@@ -251,6 +261,12 @@ def fetch(state: ScoutState) -> dict[str, Any]:
                 break
     except Exception as exc:
         errors.append(f"fetch LLM failed ({exc.__class__.__name__}); used direct search instead")
+
+    if budget_skipped:
+        errors.append(
+            f"Adzuna call budget for this run ({SETTINGS.adzuna_max_calls_per_run} calls) ran out; "
+            f"not fully searched: {', '.join(dict.fromkeys(budget_skipped))}"
+        )
 
     if calls_made == 0:
         # Safety net: if the model made no tool calls, search each variant directly.
@@ -281,6 +297,8 @@ def route_after_fetch(state: ScoutState) -> str:
     """Routing decision 2: enough postings, or broaden and fetch again?"""
     if state.get("relevant_count", 0) >= SETTINGS.min_postings:
         return "prepare_analysis"
+    if adzuna.budget_left() <= 0:
+        return "prepare_analysis"  # no Adzuna calls left this run: broadening can't fetch
     if state.get("broaden_retries", 0) < SETTINGS.max_broaden_retries:
         return "broaden"
     return "prepare_analysis"  # retries used up: continue with what we have

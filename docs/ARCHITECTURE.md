@@ -155,6 +155,20 @@ Four layers, from the inside out:
 
 Why `json_schema` and not LangChain's default? The default (`function_calling`) works by *forcing* a tool call, and Claude Opus 5.5 rejects forced tool choice. Native structured outputs avoid that and are stricter anyway.
 
+### Two backends, one interface (`agent_sdk_chat.py`)
+
+`_chat(model)` returns either `ChatAnthropic` (direct API, needs `ANTHROPIC_API_KEY`) or `ChatClaudeAgentSDK` (the Claude Agent SDK, which runs the local Claude Code CLI and uses its login). `LLM_BACKEND=auto` picks the API when a key is set.
+
+`ChatClaudeAgentSDK` is a LangChain `BaseChatModel`, so the retry and fallback layers above wrap it exactly as they wrap `ChatAnthropic`. Each LangChain feature maps onto one SDK feature:
+
+| LangChain | Agent SDK |
+|---|---|
+| `invoke(messages)` | one `query()`; system messages become `system_prompt`, the rest is rendered as a transcript |
+| `with_structured_output(Schema)` | `output_format={"type": "json_schema", ...}`, then `Schema.model_validate` |
+| `bind_tools([search_jobs])` | structured output of `{text, tool_calls: [{name, args}]}`, where `args` is constrained to the tool's own JSON schema; returned as normal `AIMessage.tool_calls` |
+
+So in the fetch node the model still decides which searches to run, and the code still runs the LangChain `@tool` and feeds back `ToolMessage` summaries. The difference from native tool use is only the wire format. Every SDK call passes `tools=[]` (the model gets no file or shell tools) and `setting_sources=[]` (no local CLAUDE.md or settings leak into the prompt). An SDK error or missing structured output raises, which is what triggers `with_retry` and the fallback model.
+
 ## 11. Long-term memory (`memory.py`)
 
 LangGraph has two kinds of memory:

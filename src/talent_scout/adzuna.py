@@ -4,6 +4,8 @@ Responsibilities:
 - one HTTP call per page, with a timeout
 - retry with backoff on rate limits (429), 5xx and timeouts
 - normalise each raw posting into a small, flat dict the rest of the agent uses
+- protect a small free-tier quota: a disk cache (a repeated search costs no
+  call) and a hard budget of real HTTP calls per run
 
 It never raises on API trouble: `search()` returns (postings, error_message),
 so the graph can record the error in the run notes and keep going.
@@ -11,7 +13,10 @@ so the graph can record the error in the run notes and keep going.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import time
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -24,14 +29,76 @@ TIMEOUT_S = 15.0
 MAX_ATTEMPTS = 3
 
 
+CACHE_DIR = Path(".data/adzuna_cache")
+
+
 class AdzunaError(Exception):
     pass
 
 
+# --- call budget ------------------------------------------------------------
+# Counts real HTTP requests (retries included). Reset once per run by the
+# plan node. Cache hits are free.
+_calls_used = 0
+
+
+def reset_call_budget() -> None:
+    global _calls_used
+    _calls_used = 0
+
+
+def calls_used() -> int:
+    return _calls_used
+
+
+def budget_left() -> int:
+    return max(0, SETTINGS.adzuna_max_calls_per_run - _calls_used)
+
+
+# --- cache --------------------------------------------------------------------
+def _cache_path(params: dict[str, Any], country: str, page: int) -> Path:
+    public = {k: v for k, v in params.items() if k not in ("app_id", "app_key")}
+    key = json.dumps({"country": country, "page": page, **public}, sort_keys=True)
+    return CACHE_DIR / f"{hashlib.sha256(key.encode()).hexdigest()[:24]}.json"
+
+
+def _cache_get(path: Path) -> dict[str, Any] | None:
+    if SETTINGS.adzuna_cache_hours <= 0 or not path.exists():
+        return None
+    if time.time() - path.stat().st_mtime > SETTINGS.adzuna_cache_hours * 3600:
+        return None
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def _cache_put(path: Path, data: dict[str, Any]) -> None:
+    if SETTINGS.adzuna_cache_hours <= 0:
+        return
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data))
+    except OSError:
+        pass  # caching is best effort
+
+
 def _get_page(params: dict[str, Any], country: str, page: int) -> dict[str, Any]:
+    global _calls_used
+    cache_file = _cache_path(params, country, page)
+    cached = _cache_get(cache_file)
+    if cached is not None:
+        return cached
+
     url = BASE_URL.format(country=country, page=page)
     last_err = ""
     for attempt in range(MAX_ATTEMPTS):
+        if budget_left() <= 0:
+            raise AdzunaError(
+                f"call budget for this run used up (ADZUNA_MAX_CALLS_PER_RUN="
+                f"{SETTINGS.adzuna_max_calls_per_run})"
+            )
+        _calls_used += 1
         try:
             resp = httpx.get(url, params=params, timeout=TIMEOUT_S)
         except httpx.TimeoutException:
@@ -40,7 +107,9 @@ def _get_page(params: dict[str, Any], country: str, page: int) -> dict[str, Any]
             last_err = f"network error: {exc.__class__.__name__}"
         else:
             if resp.status_code == 200:
-                return resp.json()
+                data = resp.json()
+                _cache_put(cache_file, data)
+                return data
             if resp.status_code in (401, 403):
                 raise AdzunaError("Adzuna rejected the credentials (check ADZUNA_APP_ID / ADZUNA_APP_KEY)")
             if resp.status_code == 400:

@@ -135,3 +135,20 @@ def test_preferences_are_remembered_across_runs(fake_llm, fake_adzuna):
     r2 = Runner(store=r1.store)                         # new thread, same store
     r2.start("Data Analyst, Bangalore", user_id="csm-1")
     assert r2.values["remembered_prefs"]["currency"] == "INR"
+
+
+def test_budget_skips_become_one_run_note(fake_llm, fake_adzuna, runner, monkeypatch):
+    from talent_scout import adzuna
+
+    real = fake_adzuna.search
+
+    def limited(what, country, where="", max_days_old=30, pages=1):
+        if what != "Data Analyst":
+            return [], f"Adzuna '{what}' page 1: call budget for this run used up"
+        return real(what, country, where, max_days_old, pages)
+
+    monkeypatch.setattr(adzuna, "search", limited)
+    runner.start("Data Analyst, Bangalore")
+    errors = runner.values["errors"]
+    budget = [e for e in errors if "budget" in e]
+    assert len(budget) >= 1 and all("not fully searched" in e for e in budget)

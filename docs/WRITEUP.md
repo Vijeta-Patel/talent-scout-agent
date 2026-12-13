@@ -46,6 +46,7 @@ The caller reads the pending interrupt from the saved state, collects input and 
 - **Hiring outlook is the model's judgement** from demand signals only (volume, recency, employer concentration). There is no candidate-supply data, so "Hard to fill" really means "high demand relative to what we can see".
 - **Skill extraction sees truncated descriptions** and depends on the model's canonical naming. The merge step reduces but does not eliminate near-duplicates.
 - **Single source.** Adzuna coverage varies by country; thin markets produce Low-confidence briefs (by design, but still thin).
+- **Agent SDK backend emulates tool calls** as schema-constrained JSON instead of native tool-use blocks, and starts a CLI process per call, so it is slower than the direct API.
 - **The checkpointer is in memory,** so a paused run is lost if the process restarts.
 
 ## What's next

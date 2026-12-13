@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.12.3"
 dependencies = [
+    "claude-agent-sdk>=0.2.193",
     "httpx>=0.29.0",
     "langchain-anthropic>=1.9.1",
     "langchain-core>=1.9.4",

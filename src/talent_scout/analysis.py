@@ -155,10 +155,31 @@ def _age_days(created: str, now: datetime) -> float | None:
     return max(0.0, (now - dt).total_seconds() / 86400)
 
 
+_LEGAL_SUFFIX = re.compile(
+    r"[\s,.]+(inc|incorporated|corp|corporation|co|company|ltd|limited|llc|plc|pvt|private|"
+    r"technologies|technology)\.?$", re.I)
+
+
+def employer_key(name: str) -> str:
+    """'Oracle Corporation', 'Oracle, Inc.' and 'Oracle' count as one employer."""
+    key = name.strip().lower()
+    while True:
+        stripped = _LEGAL_SUFFIX.sub("", key).strip(" ,.")
+        if stripped == key or not stripped:
+            return key
+        key = stripped
+
+
 def demand(postings: list[dict[str, Any]], now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
     ages = [a for a in (_age_days(p["created"], now) for p in postings) if a is not None]
-    employers = Counter(p["company"] for p in postings if p["company"] != "Unknown employer")
+    named = [p["company"] for p in postings if p["company"] != "Unknown employer"]
+    # Count by normalised key; display the most common original spelling.
+    keyed = Counter(employer_key(c) for c in named)
+    spelling: dict[str, Counter] = {}
+    for c in named:
+        spelling.setdefault(employer_key(c), Counter())[c] += 1
+    employers = Counter({spelling[k].most_common(1)[0][0]: n for k, n in keyed.items()})
     n = len(postings)
     return {
         "relevant_postings": n,

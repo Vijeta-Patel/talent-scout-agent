@@ -11,6 +11,11 @@ Reliability layers, from the inside out:
 Note on the model: Claude Opus 5.5 rejects *forced* tool choice, which is how
 LangChain's default `function_calling` structured output works. That's why we
 use `json_schema` mode here.
+
+Backend: with LLM_BACKEND=agent_sdk (the default when no ANTHROPIC_API_KEY is
+set) `_chat` returns `ChatClaudeAgentSDK` instead, which runs Claude through
+the Claude Agent SDK and the local Claude Code login. It implements the same
+`with_structured_output` / `bind_tools` interface, so nothing below changes.
 """
 
 from __future__ import annotations
@@ -29,7 +34,11 @@ T = TypeVar("T", bound=BaseModel)
 
 
 @lru_cache(maxsize=4)
-def _chat(model: str) -> ChatAnthropic:
+def _chat(model: str):
+    if SETTINGS.resolved_backend == "agent_sdk":
+        from .agent_sdk_chat import ChatClaudeAgentSDK
+
+        return ChatClaudeAgentSDK(model=model, effort=SETTINGS.llm_effort)
     return ChatAnthropic(
         model=model,
         max_tokens=16000,

@@ -25,6 +25,7 @@ from rich.console import Console
 from rich.markdown import Markdown
 from rich.prompt import Prompt
 
+from . import adzuna
 from .graph import build_graph
 from .memory import load_store, save_store
 
@@ -140,6 +141,8 @@ def main() -> None:
         sys.exit(1)
     console.print()
     console.print(Markdown(values["brief_markdown"]))
+    console.print(f"[dim]Adzuna HTTP calls this run: {adzuna.calls_used()} "
+                  f"(cached searches cost none)[/dim]")
     if args.save:
         save_outputs(values, args.save, args.request)
 

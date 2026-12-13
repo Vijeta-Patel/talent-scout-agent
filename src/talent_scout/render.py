@@ -19,7 +19,7 @@ def render_markdown(b: dict[str, Any]) -> str:
     w = out.append
 
     w(f"# Talent Market Brief: {b['role']}, {b['location']}")
-    w(f"_Generated {b['generated_at']} from {notes['postings_analysed']} live postings (Adzuna)._\n")
+    w(f"_Generated {b['generated_at']} from {notes['postings_analysed']} live postings. Data: [the Adzuna API](https://www.adzuna.co.uk)._\n")
 
     w("## Summary")
     w(b["summary"] + "\n")

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import httpx
 
 from talent_scout import adzuna, analysis
@@ -60,7 +62,7 @@ def test_adzuna_missing_credentials_returns_error(monkeypatch):
 
 
 def test_adzuna_retries_on_timeout_and_429(monkeypatch):
-    monkeypatch.setattr(adzuna, "SETTINGS", type("S", (), {"adzuna_app_id": "a", "adzuna_app_key": "b"})())
+    monkeypatch.setattr(adzuna, "SETTINGS", dataclasses.replace(adzuna.SETTINGS, adzuna_app_id="a", adzuna_app_key="b", adzuna_max_calls_per_run=10))
     monkeypatch.setattr(adzuna.time, "sleep", lambda s: None)
     calls = {"n": 0}
 
@@ -80,7 +82,7 @@ def test_adzuna_retries_on_timeout_and_429(monkeypatch):
 
 
 def test_adzuna_gives_up_cleanly(monkeypatch):
-    monkeypatch.setattr(adzuna, "SETTINGS", type("S", (), {"adzuna_app_id": "a", "adzuna_app_key": "b"})())
+    monkeypatch.setattr(adzuna, "SETTINGS", dataclasses.replace(adzuna.SETTINGS, adzuna_app_id="a", adzuna_app_key="b", adzuna_max_calls_per_run=10))
     monkeypatch.setattr(adzuna.time, "sleep", lambda s: None)
     monkeypatch.setattr(adzuna.httpx, "get", lambda url, params, timeout: httpx.Response(503))
     posts, err = adzuna.search("data analyst", "in")
@@ -94,3 +96,28 @@ def test_memory_store_persists_to_disk(tmp_path):
     save_store(s1, path)
     s2 = load_store(path)
     assert get_prefs(s2, "u1") == {"currency": "INR", "country_code": "in"}
+
+
+def test_employer_name_variants_count_once():
+    assert analysis.employer_key("Oracle Corporation") == analysis.employer_key("Oracle")
+    assert analysis.employer_key("Acme Pvt. Ltd.") == analysis.employer_key("ACME")
+    posts = [{"company": c, "created": ""} for c in ["Oracle"] * 3 + ["Oracle Corporation"] * 2 + ["Elastic"]]
+    d = analysis.demand(posts)
+    assert d["distinct_employers"] == 2
+    assert d["top_employers"][0] == {"employer": "Oracle", "postings": 5}
+
+
+def test_remembered_currency_does_not_leak_across_countries(monkeypatch):
+    from langgraph.store.memory import InMemoryStore
+
+    from talent_scout import llm, nodes
+    from talent_scout.schemas import ParsedRequest
+
+    store = InMemoryStore()
+    update_prefs(store, "u", currency="INR", country_code="in")
+    parsed = ParsedRequest(role="Software Engineer", location="Austin, Texas", country_code="us",
+                           is_clear=True)
+    monkeypatch.setattr(llm, "structured", lambda schema, system, user: parsed)
+    out = nodes.intake({"request": "Software Engineer, Austin", "user_id": "u"}, store)
+    assert out["currency"] == "USD"
+    assert not any("INR" in a for a in out["assumptions"])

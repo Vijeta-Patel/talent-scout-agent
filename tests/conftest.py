@@ -12,6 +12,17 @@ from talent_scout.graph import build_graph
 from .fakes import FakeAdzuna, FakeLLM, FakeToolModel
 
 
+@pytest.fixture(autouse=True)
+def _no_real_network(monkeypatch, tmp_path):
+    """Tests must never spend the real Adzuna quota or touch the real cache."""
+    def blocked(*args, **kwargs):
+        raise AssertionError("a test tried to make a real HTTP call")
+
+    monkeypatch.setattr(adzuna.httpx, "get", blocked)
+    monkeypatch.setattr(adzuna, "CACHE_DIR", tmp_path / "adzuna_cache")
+    adzuna.reset_call_budget()
+
+
 @pytest.fixture
 def fake_llm(monkeypatch):
     f = FakeLLM()

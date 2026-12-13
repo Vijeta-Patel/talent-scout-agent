@@ -28,9 +28,22 @@ class Settings:
         default_factory=lambda: os.getenv("LLM_FALLBACK_MODEL", "claude-sonnet-5-5")
     )
     llm_effort: str = field(default_factory=lambda: os.getenv("LLM_EFFORT", "medium"))
+    # "api" = ChatAnthropic with ANTHROPIC_API_KEY; "agent_sdk" = Claude Agent SDK,
+    # which uses the local Claude Code login. "auto" picks api when a key is set.
+    llm_backend: str = field(default_factory=lambda: os.getenv("LLM_BACKEND", "auto"))
+
+    @property
+    def resolved_backend(self) -> str:
+        if self.llm_backend in ("api", "agent_sdk"):
+            return self.llm_backend
+        return "api" if os.getenv("ANTHROPIC_API_KEY") else "agent_sdk"
 
     adzuna_app_id: str = field(default_factory=lambda: os.getenv("ADZUNA_APP_ID", ""))
     adzuna_app_key: str = field(default_factory=lambda: os.getenv("ADZUNA_APP_KEY", ""))
+    # Free Adzuna keys have a small quota. Each page = one HTTP call (50 postings).
+    adzuna_max_calls_per_run: int = field(default_factory=lambda: _int("ADZUNA_MAX_CALLS_PER_RUN", 4))
+    # Identical searches within this many hours are served from .data/adzuna_cache (0 = off).
+    adzuna_cache_hours: int = field(default_factory=lambda: _int("ADZUNA_CACHE_HOURS", 72))
 
     # Routing decision 2: "enough postings?"
     min_postings: int = field(default_factory=lambda: _int("MIN_POSTINGS", 40))

@@ -59,8 +59,21 @@ Fill in `.env`:
 
 | Variable | Where to get it |
 |---|---|
-| `ANTHROPIC_API_KEY` | [Claude Console](https://platform.claude.com/) → API keys |
+| `ANTHROPIC_API_KEY` | Optional. [Claude Console](https://platform.claude.com/) → API keys. Leave empty to use the Claude Agent SDK instead (below). |
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Free account at [developer.adzuna.com](https://developer.adzuna.com/) |
+
+**Protecting a free Adzuna quota.** Free keys allow only a small number of calls, so the client has two guards:
+
+- `ADZUNA_MAX_CALLS_PER_RUN` (default 4) caps real HTTP calls per run, retries included. Each call is one page of 50 postings. When it is used up, the search stops, the brief notes it, and the agent skips broadening.
+- `ADZUNA_CACHE_HOURS` (default 72) serves an identical search from `.data/adzuna_cache/` without a call, so rehearsing the same role and location is free.
+
+**Two ways to reach Claude** (`LLM_BACKEND` in `.env`):
+
+- `api`: `ChatAnthropic` with `ANTHROPIC_API_KEY`.
+- `agent_sdk`: the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk), which drives the locally installed Claude Code CLI and uses its login, so no API key is needed. It requires `claude` on your PATH and a logged-in Claude Code.
+- `auto` (the default) uses `api` when `ANTHROPIC_API_KEY` is set, otherwise `agent_sdk`.
+
+Both backends sit behind the same LangChain interface, so the graph, the `@tool`, structured output, retries and the fallback model are identical. See `src/talent_scout/agent_sdk_chat.py`.
 
 The defaults use `claude-opus-5-5` with `claude-sonnet-5-5` as the fallback model. Change `LLM_MODEL` / `LLM_FALLBACK_MODEL` to use others.
 
@@ -135,7 +148,8 @@ src/talent_scout/
   tools.py     the search_jobs @tool
   adzuna.py    HTTP client: timeouts, retries/backoff, normalisation
   analysis.py  dedupe, relevance, salary normalisation, stats (pure Python)
-  llm.py       model setup: structured output, retry, fallback model
+  llm.py       model setup: structured output, retry, fallback model, backend switch
+  agent_sdk_chat.py  LangChain chat model backed by the Claude Agent SDK
   memory.py    long-term preferences (LangGraph Store)
   render.py    brief -> Markdown
   cli.py       terminal runner
@@ -154,4 +168,5 @@ docs/          architecture guide and write-up
 - **Descriptions are short.** The API returns a truncated description snippet, so skill extraction can miss skills listed further down an ad.
 - **Hiring outlook is a judgement.** It is based on posting volume, recency and employer concentration. There is no candidate-supply data.
 - **In-memory checkpointer.** A paused run survives only while the process is alive. A persistent checkpointer such as SQLite or Postgres would fix that.
+- **Agent SDK tool calls are emulated.** With `LLM_BACKEND=agent_sdk` the model returns its tool decisions as schema-constrained JSON (`tool_calls: [{name, args}]`, args constrained to the tool's own schema) rather than native tool-use blocks. The model still chooses the searches and the LangChain `@tool` still runs them. Each SDK call also starts a CLI subprocess, so it is slower than the direct API.
 - **Not deployed.** It needs a hosting account and a way to protect the API keys and quota from public traffic.
