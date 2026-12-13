@@ -58,11 +58,15 @@ def pending() -> dict[str, Any] | None:
 
 # ------------------------------------------------------------- rendering
 
+# a posting's "Link" (Adzuna's redirect_url) shows first, as a clickable "open" link
+LINK_COL = {"Link": st.column_config.LinkColumn("Ad", display_text="open", width="small")}
+
+
 def show(msg: dict[str, Any]) -> None:
     with st.chat_message(msg["role"]):
         st.markdown(msg["md"])
         if msg.get("table"):
-            st.dataframe(msg["table"], hide_index=True, use_container_width=True)
+            st.dataframe(msg["table"], hide_index=True, use_container_width=True, column_config=LINK_COL)
 
 
 def say(md: str, table: list[dict[str, Any]] | None = None, role: str = "assistant") -> None:
@@ -83,8 +87,8 @@ def _posting_rows(postings: list[dict[str, Any]], n: int = 12) -> list[dict[str,
             pay = f"{p['salary_min']:,.0f}" + (f" – {p['salary_max']:,.0f}" if p.get("salary_max") else "")
         else:
             pay = "not disclosed"
-        rows.append({"Title": p["title"], "Employer": p["company"], "Location": p["location"],
-                     "Pay": pay, "Posted": (p.get("created") or "")[:10]})
+        rows.append({"Link": p.get("url") or None, "Title": p["title"], "Employer": p["company"],
+                     "Location": p["location"], "Pay": pay, "Posted": (p.get("created") or "")[:10]})
     return rows
 
 
@@ -225,6 +229,12 @@ elif pause and pause["type"] == "approve_plan":
 elif "brief_markdown" in values:
     with st.chat_message("assistant"):
         st.markdown(values["brief_markdown"])
+        sources = values.get("analysis_postings") or []
+        if sources:
+            st.markdown(f"**Source postings** ({len(sources)} analysed, from the Adzuna API; "
+                        "click *open* to see the original job ad)")
+            st.dataframe(_posting_rows(sources, n=len(sources)), hide_index=True,
+                         use_container_width=True, column_config=LINK_COL, height=320)
         c1, c2 = st.columns(2)
         c1.download_button("Download brief (JSON)", json.dumps(values["brief"], indent=2),
                            file_name="brief.json", mime="application/json")
