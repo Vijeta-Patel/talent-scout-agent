@@ -62,7 +62,7 @@ def _describe(node: str, update: dict[str, Any] | None) -> str:
         extra = f" #{b.get('batch_index')} ({len(b.get('skills', {}))} postings)"
     for err in update.get("errors", []) or []:
         extra += f"\n    [yellow]handled error:[/yellow] {err}"
-    return f"[green]✓[/green] {NODE_LABELS.get(node, node)}{extra}"
+    return f"[green]-[/green] {NODE_LABELS.get(node, node)}{extra}"
 
 
 def _ask_clarify(questions: list[str], scripted: list[str]) -> list[str]:

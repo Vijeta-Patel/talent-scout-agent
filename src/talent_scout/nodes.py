@@ -92,6 +92,7 @@ def intake(state: ScoutState, store: BaseStore) -> dict[str, Any]:
         "remembered_prefs": prefs,
         "is_clear": is_clear,
         "pending_questions": [] if is_clear else parsed.questions[:3],
+        "pending_options": [] if is_clear else [list(o)[:5] for o in parsed.answer_options[:3]],
     }
     if is_clear:
         notes = list(parsed.assumptions)
@@ -127,7 +128,9 @@ def clarify(state: ScoutState) -> dict[str, Any]:
     `interrupt()` returns the answers instead of pausing.
     """
     questions = state.get("pending_questions", [])
-    answers = interrupt({"type": "clarify", "questions": questions})
+    options = state.get("pending_options", [])
+    options = options + [[]] * (len(questions) - len(options))  # one (maybe empty) list per question
+    answers = interrupt({"type": "clarify", "questions": questions, "options": options})
 
     # Accept a list (one answer per question), a dict, or a single string.
     if isinstance(answers, dict):
@@ -141,6 +144,7 @@ def clarify(state: ScoutState) -> dict[str, Any]:
         "qa_log": qa,
         "clarify_rounds": state.get("clarify_rounds", 0) + 1,
         "pending_questions": [],
+        "pending_options": [],
     }
 
 
@@ -242,6 +246,7 @@ def fetch(state: ScoutState) -> dict[str, Any]:
         ),
     ]
     budget_skipped: list[str] = []
+    search_log: list[dict[str, Any]] = []
     try:
         model = llm.tool_model([search_jobs])
         for _ in range(SETTINGS.max_tool_rounds):
@@ -260,6 +265,7 @@ def fetch(state: ScoutState) -> dict[str, Any]:
                     args = {**call["args"], "pages": min(int(call["args"].get("pages", 1) or 1), remaining)}
                     result = search_jobs.invoke(args)
                 collected.extend(result["postings"])
+                search_log.append(_log_entry(call["args"], result, "model"))
                 if "call budget" in (result["error"] or ""):
                     budget_skipped.append(call["args"].get("what", "?"))
                 elif result["error"]:
@@ -269,7 +275,7 @@ def fetch(state: ScoutState) -> dict[str, Any]:
             if len(collected) >= p["target_postings"]:
                 break
     except Exception as exc:
-        errors.append(f"fetch LLM failed ({exc.__class__.__name__}); used direct search instead")
+        errors.append(f"fetch LLM failed ({_why(exc)}); used direct search instead")
 
     if budget_skipped:
         errors.append(
@@ -281,16 +287,30 @@ def fetch(state: ScoutState) -> dict[str, Any]:
     if calls_made == 0:
         # Safety net: if the model made no tool calls, search each variant directly.
         for title in p["title_variants"]:
-            result = search_jobs.invoke({"what": title, "country": p["country_code"],
-                                         "where": p.get("location", ""),
-                                         "max_days_old": p["max_days_old"], "pages": 2})
+            args = {"what": title, "country": p["country_code"], "where": p.get("location", ""),
+                    "max_days_old": p["max_days_old"], "pages": 2}
+            result = search_jobs.invoke(args)
             collected.extend(result["postings"])
+            search_log.append(_log_entry(args, result, "fallback"))
             if result["error"]:
                 errors.append(result["error"])
 
     all_postings = analysis.dedupe(state.get("postings", []) + collected)[: SETTINGS.max_postings]
     relevant = [x for x in all_postings if analysis.is_relevant(x, p["title_variants"])]
-    return {"postings": all_postings, "relevant_count": len(relevant), "errors": errors}
+    return {"postings": all_postings, "relevant_count": len(relevant), "errors": errors,
+            "search_log": search_log}
+
+
+def _why(exc: Exception) -> str:
+    """Short, readable reason for an LLM failure, for the run notes (e.g. a usage limit)."""
+    detail = str(exc).strip().splitlines()[0][:160] if str(exc).strip() else ""
+    return f"{exc.__class__.__name__}: {detail}" if detail else exc.__class__.__name__
+
+
+def _log_entry(args: dict[str, Any], result: dict[str, Any], decided_by: str) -> dict[str, Any]:
+    """One row of the search log: what was searched, and what came back (for the UI and run notes)."""
+    return {"args": dict(args), "returned": len(result["postings"]), "error": result["error"] or "",
+            "decided_by": decided_by}
 
 
 def _summarise_tool_result(args: dict[str, Any], result: dict[str, Any]) -> str:
@@ -399,7 +419,7 @@ def analyse_batch(batch: BatchInput) -> dict[str, Any]:
     except Exception as exc:
         return {
             "batch_results": [{"batch_index": batch["batch_index"], "skills": {}}],
-            "errors": [f"skill extraction failed for batch {batch['batch_index']}: {exc.__class__.__name__}"],
+            "errors": [f"skill extraction failed for batch {batch['batch_index']}: {_why(exc)}"],
         }
 
 
@@ -418,7 +438,7 @@ def merge_results(state: ScoutState) -> dict[str, Any]:
             merged = llm.structured(SkillMerge, prompts.SKILL_MERGE, "\n".join(raw_names[:600]))
             extra = {a.raw: a.canonical for a in merged.aliases if a.raw and a.canonical}
         except Exception as exc:
-            errors.append(f"skill merge LLM failed ({exc.__class__.__name__}); used built-in aliases only")
+            errors.append(f"skill merge LLM failed ({_why(exc)}); used built-in aliases only")
 
     counts = analysis.skill_counts(per_posting, extra)
     n = len(posts)
@@ -466,7 +486,7 @@ def write_brief(state: ScoutState, store: BaseStore) -> dict[str, Any]:
             f"Seniority: {state.get('seniority') or 'any'}\n\nMARKET FACTS:\n{json.dumps(facts, indent=2)}",
         )
     except Exception as exc:
-        errors.append(f"brief LLM failed ({exc.__class__.__name__}); wrote a minimal brief from the facts")
+        errors.append(f"brief LLM failed ({_why(exc)}); wrote a minimal brief from the facts")
         draft = _fallback_draft(state, facts)
 
     # Enforce our confidence thresholds from the evidence count, whatever the

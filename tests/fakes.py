@@ -47,7 +47,9 @@ class FakeLLM:
             if "Q:" not in user:
                 return ParsedRequest(role="Engineer", location="Texas", country_code="us", is_clear=False,
                                      questions=["Which kind of engineer: software, civil, or mechanical?",
-                                                "All of Texas, or one city such as Austin or Houston?"])
+                                                "All of Texas, or one city such as Austin or Houston?"],
+                                     answer_options=[["Software", "Civil", "Mechanical"],
+                                                     ["All of Texas", "Austin", "Houston"]])
             if "maybe" in user and "MUST set is_clear" not in user:
                 return ParsedRequest(role="Engineer", location="Texas", country_code="us", is_clear=False,
                                      questions=["Software, civil, or mechanical?"])

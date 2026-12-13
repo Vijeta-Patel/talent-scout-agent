@@ -31,7 +31,7 @@ import uuid
 from typing import Any, Sequence
 
 import anyio
-from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
+from claude_agent_sdk import ClaudeAgentOptions, ProcessError, ResultMessage, query
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
@@ -123,7 +123,12 @@ class ChatClaudeAgentSDK(BaseChatModel):
                         result = message
             return result
 
-        result = anyio.run(go)
+        try:
+            result = anyio.run(go)
+        except ProcessError as exc:  # e.g. ResultError for a usage limit: keep the CLI's own message
+            reason = getattr(exc, "result", None) or str(exc)
+            status = getattr(exc, "api_error_status", None)
+            raise AgentSDKError(f"Agent SDK run failed{f' (HTTP {status})' if status else ''}: {reason}") from exc
         if result is None or result.is_error:
             detail = (result.subtype, result.errors, result.result) if result else "no result"
             raise AgentSDKError(f"Agent SDK run failed: {detail}")

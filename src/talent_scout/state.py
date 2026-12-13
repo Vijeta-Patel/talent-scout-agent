@@ -28,6 +28,7 @@ class ScoutState(TypedDict, total=False):
     # --- Step 2: clarification (human-in-the-loop) -----------------------
     is_clear: bool               # routing decision 1 reads this
     pending_questions: list[str] # questions to show at the pause
+    pending_options: list[list[str]]  # clickable suggested answers, one list per question
     clarify_rounds: int          # how many times we've already asked
     qa_log: Annotated[list[dict[str, str]], operator.add]  # Q&A for run notes
     assumptions: Annotated[list[str], operator.add]
@@ -41,6 +42,7 @@ class ScoutState(TypedDict, total=False):
     broaden_retries: int         # routing decision 2 reads this (max 2)
     search_shortfall: str        # set if we gave up broadening below target
     errors: Annotated[list[str], operator.add]  # API/LLM errors, for run notes
+    search_log: Annotated[list[dict[str, Any]], operator.add]  # every search_jobs call: args + result count
 
     # --- Step 4: analysis (map-reduce with Send) ------------------------
     analysis_postings: list[dict[str, Any]]  # the postings actually analysed

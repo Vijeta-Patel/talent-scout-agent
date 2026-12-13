@@ -27,6 +27,11 @@ class ParsedRequest(BaseModel):
         default_factory=list,
         description="If not clear: 1-3 short, targeted questions. Empty if clear.",
     )
+    answer_options: list[list[str]] = Field(
+        default_factory=list,
+        description="For each question, in the same order, 2-5 short suggested answers the user "
+        "can click, e.g. ['Software', 'Civil', 'Mechanical']. Empty if clear.",
+    )
     assumptions: list[str] = Field(
         default_factory=list,
         description="Anything you had to assume, e.g. 'Texas read as the whole state'.",

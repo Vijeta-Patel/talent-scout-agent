@@ -178,3 +178,14 @@ def test_thin_search_still_broadens_within_call_budget(fake_llm, runner, monkeyp
     v = runner.values
     assert v["broaden_retries"] == 2
     assert counter["n"] <= 4
+
+
+def test_clarify_pause_offers_clickable_options_and_search_log_is_kept(fake_llm, fake_adzuna, runner):
+    pause = runner.start("Engineer, Texas")
+    assert pause["type"] == "clarify"
+    assert pause["options"][0] == ["Software", "Civil", "Mechanical"]
+    assert len(pause["options"]) == len(pause["questions"])
+    runner.resume(["Software", "Austin"])
+    log = runner.values["search_log"]
+    assert log and all({"args", "returned", "error", "decided_by"} <= set(e) for e in log)
+    assert log[0]["decided_by"] == "model" and log[0]["args"]["what"]

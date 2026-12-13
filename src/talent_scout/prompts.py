@@ -12,7 +12,9 @@ all of it, but a US state or a country alone is ambiguous when the user may mean
 hints they matter.
 
 If unclear, write 1-3 short, specific questions, each offering concrete options \
-(e.g. "Which kind of engineer: software, civil, mechanical, or electrical?").
+(e.g. "Which kind of engineer: software, civil, mechanical, or electrical?"). \
+For each question also give 2-5 short clickable answers in answer_options, in the same order \
+(e.g. ["Software", "Civil", "Mechanical", "Electrical"]); the user can still type their own.
 If the user already answered questions, use the answers. If an answer is still vague, \
 pick the most common interpretation, set is_clear=true, and record it in assumptions.
 country_code must be a lowercase Adzuna code (in, us, gb, ca, au, de, fr, nl, sg, ...). \
