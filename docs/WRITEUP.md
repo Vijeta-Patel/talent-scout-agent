@@ -2,58 +2,38 @@
 
 ## Architecture
 
-The agent is a LangGraph `StateGraph` of ten nodes over one typed state (`ScoutState`). The guiding split is **LLM for language, Python for numbers**. The model:
+A LangGraph `StateGraph` of ten nodes over one typed state, `ScoutState`. The rule throughout: **the LLM handles language, Python handles numbers.** The model parses the request, picks the searches, extracts skills and writes the prose. Every count, median and share is computed in code.
 
-- parses the request
-- chooses search calls
-- extracts skills
-- writes the prose
+1. `intake` → conditional edge: `clarify` (which loops back to `intake`) or `plan`.
+2. `plan` → `approve_plan` → `fetch`. In `fetch` the model calls the `search_jobs` `@tool` in a loop I control, with limits on rounds, postings and API calls.
+3. Conditional edge: `broaden` and fetch again, at most twice, by fixed rules (older postings and looser titles, then the whole country), or continue.
+4. `prepare_analysis` fans out with **Send** to parallel `analyse_batch` nodes; `merge_results` computes the facts; then `write_brief`.
 
-Every count, median and percentage is computed in code from the fetched postings, so each figure in the brief traces back to real data.
-
-Flow:
-
-1. `intake`, then a conditional edge: clarify or go to `plan`.
-2. `plan` → `approve_plan`.
-3. `fetch`, then a conditional edge: `broaden` and fetch again (at most twice), or go to `prepare_analysis`.
-4. Fan out with the **Send API** to parallel `analyse_batch` nodes.
-5. `merge_results` → `write_brief`.
-
-State fields that collect values from several places (`batch_results`, `errors`, `assumptions`, `qa_log`) use `operator.add` reducers. That is what lets parallel batches write results without overwriting each other.
-
-The two routing decisions are plain Python functions on the state, not instructions buried in a prompt, so the graph shows exactly when and why the agent loops. Broadening is deterministic (retry 1: older postings and looser titles; retry 2: whole country) so retries are predictable.
-
-Structured output uses Claude's native JSON-schema mode with Pydantic validation, wrapped in a retry and a fallback model. LangChain's default structured output forces a tool call, which Claude Opus 5.5 rejects. After the LLM writes the brief, code overwrites what must be exact:
-
-- confidence tags, from the posting count behind each insight (High ≥ 30, Medium 10–29, Low < 10)
-- the salary band, from the computed middle 50%
-- the run notes
+The routing decisions are plain functions on the state, so the graph itself shows when the agent loops. `operator.add` reducers on `batch_results`, `qa_log`, `errors` and `assumptions` let parallel nodes add to the state without overwriting each other. Every model output is a Pydantic schema (Claude JSON-schema mode, one retry, then a fallback model). After the brief is drafted, code sets what must be exact: confidence from the evidence count (High ≥ 30, Medium 10–29, Low < 10), the salary band from the middle 50%, and the run notes. Code also attaches **citations**: each claim links to the analysed postings behind it. These are stored in the brief, so the UI, `brief.md`, `brief.json` and `sources.csv` share the same numbered sources. A LangGraph **Store** remembers each user's currency and last search across runs.
 
 ## Human-in-the-loop
 
-There are two pauses, both using `interrupt()` with a `MemorySaver` checkpointer:
+There are two `interrupt()` pauses, saved by a `MemorySaver` checkpointer:
 
-1. **`clarify`**, when the request is ambiguous ("Engineer, Texas"). It shows 1–3 targeted questions.
-2. **`approve_plan`**, which shows the search plan. The user approves it or edits it in free text, which the LLM applies.
+1. **`clarify`**, for ambiguous requests ("Engineer, Texas"): 1–3 questions, each with clickable answers or free text.
+2. **`approve_plan`**: the user approves the search plan, or edits it in plain English and the LLM applies the edit.
 
-The caller reads the pending interrupt from the saved state, collects input and calls `graph.invoke(Command(resume=...))` with the same `thread_id`. LangGraph reloads the state and re-runs the paused node, and this time `interrupt()` returns the user's input. After a clarification, the graph loops back to `intake` to re-assess with the answers in state. If answers stay vague for two rounds, the agent proceeds with the most common reading and records that in the run notes rather than asking forever. The CLI and the Streamlit UI drive the pauses the same way.
+The UI reads the pending interrupt from the saved state, then calls `graph.invoke(Command(resume=...))` on the same `thread_id`. LangGraph re-runs the paused node, and this time `interrupt()` returns the user's input. `intake` then re-assesses with the answers in state. If the answers are still vague after two rounds, it goes ahead with the most likely reading and records it as an assumption.
 
 ## Failure modes (honest)
 
-- **Relevance filter is lexical.** It needs every core word of a title variant in the posting title. It can drop good matches with unusual titles ("Insights Analyst" for "Data Analyst") and keep near-misses.
-- **Salary period is guessed** from thresholds when Adzuna data leaks hourly or monthly figures. Figures near the thresholds can be misread; the outlier filter limits but does not remove that risk.
-- **Dedupe undercounts** employers who post several identical openings in the same city.
-- **Hiring outlook is the model's judgement** from demand signals only (volume, recency, employer concentration). There is no candidate-supply data, so "Hard to fill" really means "high demand relative to what we can see".
-- **Skill extraction sees truncated descriptions** and depends on the model's canonical naming. The merge step reduces but does not eliminate near-duplicates.
-- **Single source.** Adzuna coverage varies by country; thin markets produce Low-confidence briefs (by design, but still thin).
-- **Agent SDK backend emulates tool calls** as schema-constrained JSON instead of native tool-use blocks, and starts a CLI process per call, so it is slower than the direct API.
-- **The checkpointer is in memory,** so a paused run is lost if the process restarts.
+- **Lexical relevance filter.** A title must contain every core word of a variant, so "Insights Analyst" is dropped for "Data Analyst" and some near-misses pass.
+- **Keyword-matched citations.** Only sentences that name pay, an employer, a skill, recency or a title get a citation. A skill citation can point to an ad that only mentions the word in passing.
+- **Thin, guessed pay data.** The salary period is inferred from thresholds, and most ads disclose no pay: in the Austin run, only 16 of 89 did.
+- **Dedupe undercounts** an employer posting identical openings in one city. Skills come from truncated descriptions.
+- **The outlook is a judgement** from demand signals only; there is no candidate-supply data.
+- **Memory can bias the questions** ("software, like your last search").
+- **One data source, and paused runs live only in memory**, so a restart loses them.
 
 ## What's next
 
-- Persistent checkpointer (SQLite or Postgres) and a deployed UI with rate limiting.
-- Embedding-based relevance and title clustering instead of word matching.
-- A second jobs source, with cross-source dedupe.
-- Evaluation set: hand-labelled postings to measure skill-extraction precision and salary parsing.
-- Trend view (this month vs last) and salary by seniority.
-- Currency conversion with dated exchange rates, shown alongside local figures.
+- A persistent checkpointer and a deployed UI with rate limiting.
+- Embedding-based relevance instead of word matching.
+- Model-proposed citations verified in code, so general sentences also link to evidence.
+- A second jobs source with cross-source dedupe.
+- A labelled evaluation set for skill extraction and pay parsing; then trends over time and pay by seniority.
